@@ -7,6 +7,7 @@ using System.Text;
 using System.Diagnostics;
 using System.Globalization;
 using System.Data.SqlClient;
+using DataQuery.Net.Model;
 using Microsoft.Extensions.DependencyInjection;
 using System.Threading.Tasks;
 
@@ -339,9 +340,15 @@ namespace DataQuery.Net
                 StringBuilder where = new StringBuilder();
                 where.Append(" ( ");
                 int i = 0;
+                int depth = 0;
                 foreach (Filter filter in filtersOnDimension)
                 {
                     var dim = filter.Dimension;
+
+                    // Closing more than was opened would escape this group and bypass the default filters
+                    depth += (filter.Prefix?.Length ?? 0) - (filter.Suffix?.Length ?? 0);
+                    if (depth < 0)
+                        throw new DataQueryException("Unbalanced parentheses in filters");
 
                     where.Append(" ");
                     where.Append(filter.Prefix);
@@ -420,6 +427,10 @@ namespace DataQuery.Net
                     where.AppendLine();
                     i++;
                 }
+
+                if (depth != 0)
+                    throw new DataQueryException("Unbalanced parentheses in filters");
+
                 where.Append(" ) ");
                 AppendWhere(where.ToString());
             }
@@ -479,6 +490,9 @@ namespace DataQuery.Net
 
         private string FormatFullTextQuery(string fullTextQuery)
         {
+            // A quote would end the quoted term and inject CONTAINS operators
+            fullTextQuery = fullTextQuery.Replace("\"", "");
+
             string criteres = string.Join("\" AND \"", fullTextQuery.Trim().Split(new char[] { ' ', '-' })); // on commence par splitter les critères de recherche, au cas où il y aurait plusieurs mots
 
             string textIntegralSearch = string.Format("(\"{0}*\") OR \"{1}\"", criteres, fullTextQuery);
