@@ -15,7 +15,7 @@ Use it at your own risk, this library is still WIP and needs some refactoring an
 # Prerequisite
 
 You need an SQL database on SQL Server 2012+
-ASP.Net 3+
+ASP.NET Core 3+ (.NET Standard 2.1, .NET Framework is not supported)
 You'll need an sql database structured as a star :
 [https://en.wikipedia.org/wiki/Star_schema](https://en.wikipedia.org/wiki/Star_schema)
 ![Database star model](database-star-model.png)
